@@ -42,6 +42,19 @@
     </div>
   </div>
 
+  <!-- LAST BOOKED APPOINTMENT BANNER -->
+  @if (lastBookedAppointment(); as booked) {
+    <nz-alert
+      nzType="success"
+      nzShowIcon
+      nzCloseable
+      (nzOnClose)="lastBookedAppointment.set(null)"
+      style="margin-bottom: 16px;"
+      [nzMessage]="'Lịch bạn vừa đặt: #' + booked.id + ' - ' + (booked.service?.name || 'Dịch vụ nha khoa')"
+      [nzDescription]="'Bác sĩ: ' + (booked.doctor?.user?.fullname || 'Đang phân công') + ' | Thời gian: ' + booked.appointmentDate + ' | Trạng thái: ' + booked.status + '. Email thông báo đã được gửi về email cá nhân của bạn!'"
+    ></nz-alert>
+  }
+
   <!-- MAIN APPOINTMENTS TABLE -->
   <div class="dental-card table-card">
     <nz-table
@@ -220,6 +233,7 @@
         <nz-form-label nzRequired>Trạng thái mới</nz-form-label>
         <nz-form-control nzErrorTip="Vui lòng chọn trạng thái!">
           <nz-select formControlName="status" nzPlaceHolder="Chọn trạng thái">
+            <nz-option nzValue="PENDING" nzLabel="PENDING (Chờ xác nhận)"></nz-option>
             <nz-option nzValue="CONFIRMED" nzLabel="CONFIRMED (Xác nhận lịch)"></nz-option>
             <nz-option nzValue="COMPLETED" nzLabel="COMPLETED (Đã khám xong)"></nz-option>
             <nz-option nzValue="CANCELLED" nzLabel="CANCELLED (Hủy bỏ)"></nz-option>

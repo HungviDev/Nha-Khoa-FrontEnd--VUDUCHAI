@@ -30,6 +30,7 @@ import { AuthService } from '../../core/services/auth.service';
 import {
   Appointment,
   AppointmentInvoicePreview,
+  AppointmentStatus,
   CreateAppointmentInvoiceRequest,
   Payment,
   PaymentConfirmRequest,
@@ -101,6 +102,7 @@ export class PaymentManagementComponent implements OnInit {
   readonly invoicePreview = signal<AppointmentInvoicePreview | null>(null);
   readonly isLoadingPreview = signal<boolean>(false);
   readonly isCreatingApptInvoice = signal<boolean>(false);
+  readonly exportingPaymentId = signal<number | null>(null);
   readonly apptInvoiceMethod = signal<PaymentMethod>(PaymentMethod.CASH);
 
   readonly paymentMethods = [
@@ -317,21 +319,34 @@ export class PaymentManagementComponent implements OnInit {
 
   openCreateAppointmentInvoiceModal(preselectedApptId?: number): void {
     this.invoicePreview.set(null);
+    this.selectedApptId.set(null);
     this.apptInvoiceMethod.set(PaymentMethod.CASH);
     this.isApptInvoiceModalVisible.set(true);
 
-    this.appointmentService.getAppointments({ size: 100, sortBy: 'appointmentDate', sortDir: 'desc' }).subscribe({
+    this.appointmentService.getAppointments({
+      size: 100,
+      sortBy: 'appointmentDate',
+      sortDir: 'desc',
+      status: AppointmentStatus.COMPLETED
+    }).subscribe({
       next: res => {
         if (res.success && res.data) {
-          this.appointmentsList.set(res.data.items);
-          if (preselectedApptId) {
+          const completedAppointments = res.data.items.filter(
+            appt => appt.status === AppointmentStatus.COMPLETED
+          );
+          this.appointmentsList.set(completedAppointments);
+
+          if (preselectedApptId && completedAppointments.some(a => a.id === preselectedApptId)) {
             this.selectedApptId.set(preselectedApptId);
             this.onSelectAppointmentForInvoice(preselectedApptId);
-          } else if (res.data.items.length > 0) {
-            this.selectedApptId.set(res.data.items[0].id);
-            this.onSelectAppointmentForInvoice(res.data.items[0].id);
+          } else if (completedAppointments.length > 0) {
+            this.selectedApptId.set(completedAppointments[0].id);
+            this.onSelectAppointmentForInvoice(completedAppointments[0].id);
           }
         }
+      },
+      error: () => {
+        this.message.error('Không thể tải danh sách cuộc hẹn đã hoàn thành.');
       }
     });
   }
@@ -380,6 +395,36 @@ export class PaymentManagementComponent implements OnInit {
         const msg = err.error?.message || 'Không thể tạo hóa đơn cho cuộc hẹn.';
         this.message.error(msg);
         this.isCreatingApptInvoice.set(false);
+      }
+    });
+  }
+
+  exportInvoicePdf(payment: Payment): void {
+    if (payment.status !== PaymentStatus.SUCCESS) {
+      this.message.warning('Chỉ xuất được hóa đơn PDF cho giao dịch đã thanh toán thành công.');
+      return;
+    }
+
+    this.exportingPaymentId.set(payment.id);
+    this.paymentService.exportInvoicePdf(payment.id).subscribe({
+      next: blob => {
+        const pdfBlob = new Blob([blob], { type: 'application/pdf' });
+        const fileUrl = URL.createObjectURL(pdfBlob);
+
+        const newWindow = window.open(fileUrl, '_blank');
+        if (!newWindow) {
+          const link = document.createElement('a');
+          link.href = fileUrl;
+          link.download = `hoa-don-${payment.id}.pdf`;
+          link.click();
+        }
+
+        setTimeout(() => URL.revokeObjectURL(fileUrl), 60000);
+        this.exportingPaymentId.set(null);
+      },
+      error: () => {
+        this.message.error('Không thể xuất file PDF hóa đơn.');
+        this.exportingPaymentId.set(null);
       }
     });
   }

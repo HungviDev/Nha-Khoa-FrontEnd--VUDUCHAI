@@ -22,6 +22,7 @@ import { NzPopconfirmModule } from 'ng-zorro-antd/popconfirm';
 import { NzCardModule } from 'ng-zorro-antd/card';
 import { NzDividerModule } from 'ng-zorro-antd/divider';
 import { NzToolTipModule } from 'ng-zorro-antd/tooltip';
+import { NzAlertModule } from 'ng-zorro-antd/alert';
 
 import { AuthService } from '../../core/services/auth.service';
 import { AppointmentService } from '../../core/services/appointment.service';
@@ -56,7 +57,8 @@ import {
     NzPopconfirmModule,
     NzCardModule,
     NzDividerModule,
-    NzToolTipModule
+    NzToolTipModule,
+    NzAlertModule
   ],
   templateUrl: './appointment-management.component.html',
   styleUrls: ['./appointment-management.component.scss']
@@ -83,6 +85,7 @@ export class AppointmentManagementComponent implements OnInit {
   readonly services = signal<DentalService[]>([]);
   readonly isLoading = signal<boolean>(false);
   readonly totalElements = signal<number>(0);
+  readonly lastBookedAppointment = signal<Appointment | null>(null);
   readonly pageIndex = signal<number>(1);
   readonly pageSize = signal<number>(10);
   readonly selectedStatusFilter = signal<AppointmentStatus | null>(null);
@@ -227,7 +230,11 @@ export class AppointmentManagementComponent implements OnInit {
     const request: AppointmentStatusUpdateRequest = this.statusForm.value;
     this.appointmentService.updateAppointmentStatus(appt.id, request).subscribe({
       next: res => {
-        this.message.success('Cập nhật trạng thái lịch hẹn thành công!');
+        if (request.status === AppointmentStatus.CONFIRMED) {
+          this.message.success('Đã xác nhận lịch hẹn và gửi email thông báo tới bệnh nhân!');
+        } else {
+          this.message.success('Cập nhật trạng thái lịch hẹn thành công!');
+        }
         this.isStatusModalVisible.set(false);
         this.loadAppointments();
       },
@@ -274,7 +281,10 @@ export class AppointmentManagementComponent implements OnInit {
 
     this.appointmentService.createAppointment(payload).subscribe({
       next: res => {
-        this.message.success('Đặt lịch khám thành công! Hệ thống đã ghi nhận lịch hẹn.');
+        if (res.success && res.data) {
+          this.lastBookedAppointment.set(res.data);
+        }
+        this.message.success('Đặt lịch khám thành công! Email thông báo đã được gửi về hộp thư của bạn.');
         this.isBookingModalVisible.set(false);
         this.loadAppointments();
       },

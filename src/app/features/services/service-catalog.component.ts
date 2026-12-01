@@ -21,6 +21,7 @@ import { NzToolTipModule } from 'ng-zorro-antd/tooltip';
 
 import { DentalServiceService } from '../../core/services/dental-service.service';
 import { AuthService } from '../../core/services/auth.service';
+import { FileUploadService } from '../../core/services/file-upload.service';
 import { DentalService, MedicalServiceRequest } from '../../core/models/dental.models';
 
 @Component({
@@ -48,6 +49,7 @@ export class ServiceCatalogComponent implements OnInit {
   private readonly fb = inject(FormBuilder);
   private readonly dentalService = inject(DentalServiceService);
   private readonly authService = inject(AuthService);
+  private readonly fileUploadService = inject(FileUploadService);
   private readonly message = inject(NzMessageService);
 
   readonly userRole = this.authService.userRole;
@@ -55,6 +57,7 @@ export class ServiceCatalogComponent implements OnInit {
 
   readonly services = signal<DentalService[]>([]);
   readonly isLoading = signal<boolean>(false);
+  readonly isUploadingImage = signal<boolean>(false);
   readonly totalElements = signal<number>(0);
   readonly pageIndex = signal<number>(1);
   readonly pageSize = signal<number>(10);
@@ -115,6 +118,46 @@ export class ServiceCatalogComponent implements OnInit {
     this.pageSize.set(size);
     this.pageIndex.set(1);
     this.loadServices();
+  }
+
+  onServiceImageSelected(event: Event): void {
+    const input = event.target as HTMLInputElement;
+    const file = input.files?.[0];
+    if (!file) return;
+
+    if (!file.type.startsWith('image/')) {
+      this.message.warning('Vui lòng chỉ chọn tệp hình ảnh.');
+      input.value = '';
+      return;
+    }
+
+    if (file.size > 10 * 1024 * 1024) {
+      this.message.warning('Kích thước ảnh tối đa là 10MB.');
+      input.value = '';
+      return;
+    }
+
+    this.isUploadingImage.set(true);
+    this.fileUploadService.uploadFile(file, 'services').subscribe({
+      next: res => {
+        if (res.success && res.data?.url) {
+          this.serviceForm.patchValue({ image: res.data.url });
+          this.message.success('Tải hình ảnh dịch vụ thành công!');
+        }
+        this.isUploadingImage.set(false);
+        input.value = '';
+      },
+      error: err => {
+        const msg = err.error?.message || 'Lỗi khi tải ảnh lên.';
+        this.message.error(msg);
+        this.isUploadingImage.set(false);
+        input.value = '';
+      }
+    });
+  }
+
+  removeServiceImage(): void {
+    this.serviceForm.patchValue({ image: '' });
   }
 
   openCreateModal(): void {

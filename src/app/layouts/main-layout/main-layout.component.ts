@@ -19,6 +19,7 @@ import { NzBreadCrumbModule } from 'ng-zorro-antd/breadcrumb';
 
 import { AuthService } from '../../core/services/auth.service';
 import { MenuItem, SIDEBAR_MENU_CONFIG } from './menu.config';
+import { AiChatboxComponent } from '../../shared/components/ai-chatbox/ai-chatbox.component';
 
 @Component({
   selector: 'app-main-layout',
@@ -34,7 +35,8 @@ import { MenuItem, SIDEBAR_MENU_CONFIG } from './menu.config';
     NzBadgeModule,
     NzButtonModule,
     NzTagModule,
-    NzBreadCrumbModule
+    NzBreadCrumbModule,
+    AiChatboxComponent
   ],
   templateUrl: './main-layout.component.html',
   styleUrls: ['./main-layout.component.scss']

@@ -185,6 +185,19 @@
             <!-- Action buttons for Doctor/Admin -->
             @if (isDoctorOrAdmin()) {
             <div class="stage-actions">
+              <nz-select
+                [ngModel]="stage.status"
+                (ngModelChange)="updateStatus(stage, $event)"
+                nzSize="small"
+                style="width: 190px;"
+                nzPlaceHolder="Chọn trạng thái"
+              >
+                <nz-option nzValue="PENDING" nzLabel="PENDING (Chờ thực hiện)"></nz-option>
+                <nz-option nzValue="IN_PROGRESS" nzLabel="IN_PROGRESS (Đang tiến hành)"></nz-option>
+                <nz-option nzValue="COMPLETED" nzLabel="COMPLETED (Đã hoàn thành)"></nz-option>
+                <nz-option nzValue="CANCELLED" nzLabel="CANCELLED (Đã hủy)"></nz-option>
+              </nz-select>
+
               @if (stage.status !== 'COMPLETED') {
               <button nz-button nzType="primary" nzSize="small" (click)="updateStatus(stage, 'COMPLETED')"
                 class="btn-complete">
@@ -284,6 +297,18 @@
           </nz-form-control>
         </nz-form-item>
       </div>
+
+      <nz-form-item>
+        <nz-form-label nzRequired>Trạng thái giai đoạn</nz-form-label>
+        <nz-form-control nzErrorTip="Vui lòng chọn trạng thái!">
+          <nz-select formControlName="status" nzPlaceHolder="Chọn trạng thái">
+            <nz-option nzValue="PENDING" nzLabel="PENDING (Chờ thực hiện)"></nz-option>
+            <nz-option nzValue="IN_PROGRESS" nzLabel="IN_PROGRESS (Đang tiến hành)"></nz-option>
+            <nz-option nzValue="COMPLETED" nzLabel="COMPLETED (Đã hoàn thành)"></nz-option>
+            <nz-option nzValue="CANCELLED" nzLabel="CANCELLED (Đã hủy)"></nz-option>
+          </nz-select>
+        </nz-form-control>
+      </nz-form-item>
 
       <nz-form-item>
         <nz-form-label>Ngày giờ thực hiện dự kiến</nz-form-label>

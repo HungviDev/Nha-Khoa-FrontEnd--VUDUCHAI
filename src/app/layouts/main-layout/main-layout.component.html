@@ -121,4 +121,8 @@
         cậy.</span>
     </nz-footer>
   </nz-layout>
+
+  @if (userRole() === 'PATIENT') {
+    <app-ai-chatbox></app-ai-chatbox>
+  }
 </nz-layout>

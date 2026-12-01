@@ -165,9 +165,46 @@
       </nz-form-item>
 
       <nz-form-item>
-        <nz-form-label>URL hình ảnh minh họa</nz-form-label>
+        <nz-form-label>Hình ảnh minh họa</nz-form-label>
         <nz-form-control>
-          <input nz-input formControlName="image" placeholder="https://..." />
+          <div style="display: flex; align-items: center; gap: 12px; flex-wrap: wrap;">
+            @if (serviceForm.get('image')?.value) {
+              <img
+                [src]="serviceForm.get('image')?.value"
+                alt="Preview"
+                style="width: 64px; height: 64px; object-fit: cover; border-radius: 8px; border: 1px solid #d9d9d9;"
+              />
+            }
+            <input
+              #serviceImageInput
+              type="file"
+              accept="image/*"
+              hidden
+              (change)="onServiceImageSelected($event)"
+            />
+            <button
+              type="button"
+              nz-button
+              nzType="default"
+              [nzLoading]="isUploadingImage()"
+              (click)="serviceImageInput.click()"
+            >
+              <span nz-icon nzType="upload"></span>
+              <span>{{ serviceForm.get('image')?.value ? 'Đổi ảnh' : 'Chọn ảnh từ máy' }}</span>
+            </button>
+            @if (serviceForm.get('image')?.value) {
+              <button
+                type="button"
+                nz-button
+                nzType="text"
+                nzDanger
+                (click)="removeServiceImage()"
+              >
+                <span nz-icon nzType="delete"></span>
+                <span>Xóa</span>
+              </button>
+            }
+          </div>
         </nz-form-control>
       </nz-form-item>
 

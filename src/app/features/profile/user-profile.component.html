@@ -69,9 +69,46 @@
           </nz-form-item>
 
           <nz-form-item>
-            <nz-form-label>URL Ảnh đại diện (Avatar)</nz-form-label>
+            <nz-form-label>Ảnh đại diện (Avatar)</nz-form-label>
             <nz-form-control>
-              <input nz-input formControlName="avatar" placeholder="https://..." />
+              <div style="display: flex; align-items: center; gap: 12px; flex-wrap: wrap;">
+                @if (profileForm.get('avatar')?.value) {
+                  <nz-avatar
+                    [nzSrc]="profileForm.get('avatar')?.value"
+                    [nzSize]="48"
+                    nzIcon="user"
+                  ></nz-avatar>
+                }
+                <input
+                  #avatarFileInput
+                  type="file"
+                  accept="image/*"
+                  hidden
+                  (change)="onAvatarFileSelected($event)"
+                />
+                <button
+                  type="button"
+                  nz-button
+                  nzType="default"
+                  [nzLoading]="isUploadingAvatar()"
+                  (click)="avatarFileInput.click()"
+                >
+                  <span nz-icon nzType="upload"></span>
+                  <span>{{ profileForm.get('avatar')?.value ? 'Đổi ảnh' : 'Chọn ảnh từ máy' }}</span>
+                </button>
+                @if (profileForm.get('avatar')?.value) {
+                  <button
+                    type="button"
+                    nz-button
+                    nzType="text"
+                    nzDanger
+                    (click)="removeAvatar()"
+                  >
+                    <span nz-icon nzType="delete"></span>
+                    <span>Xóa</span>
+                  </button>
+                }
+              </div>
             </nz-form-control>
           </nz-form-item>
         </div>

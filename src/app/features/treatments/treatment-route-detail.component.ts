@@ -129,9 +129,18 @@ export class TreatmentRouteDetailComponent implements OnInit {
     description: ['']
   });
 
+  readonly TreatmentStageStatus = TreatmentStageStatus;
+  readonly stageStatusOptions = [
+    { value: TreatmentStageStatus.PENDING, label: 'PENDING (Chờ thực hiện)' },
+    { value: TreatmentStageStatus.IN_PROGRESS, label: 'IN_PROGRESS (Đang tiến hành)' },
+    { value: TreatmentStageStatus.COMPLETED, label: 'COMPLETED (Đã hoàn thành)' },
+    { value: TreatmentStageStatus.CANCELLED, label: 'CANCELLED (Đã hủy)' }
+  ];
+
   stageForm: FormGroup = this.fb.group({
     stageName: ['', [Validators.required, Validators.maxLength(150)]],
     sequenceOrder: [1, [Validators.required, Validators.min(1)]],
+    status: [TreatmentStageStatus.PENDING, [Validators.required]],
     cost: [0, [Validators.required, Validators.min(0)]],
     delay: [0, [Validators.required, Validators.min(0)]],
     appointmentDate: [null],
@@ -333,6 +342,7 @@ export class TreatmentRouteDetailComponent implements OnInit {
     this.stageForm.reset({
       stageName: '',
       sequenceOrder: nextSeq,
+      status: TreatmentStageStatus.PENDING,
       cost: 0,
       delay: 0,
       appointmentDate: null,
@@ -356,7 +366,7 @@ export class TreatmentRouteDetailComponent implements OnInit {
       delay: val.delay,
       note: val.note,
       appointmentDate: val.appointmentDate ? this.formatDateTime(val.appointmentDate) : undefined,
-      status: TreatmentStageStatus.PENDING
+      status: val.status || TreatmentStageStatus.PENDING
     };
 
     this.stageService.createStage(request).subscribe({
@@ -381,6 +391,7 @@ export class TreatmentRouteDetailComponent implements OnInit {
     this.stageForm.reset({
       stageName: stage.stageName,
       sequenceOrder: stage.sequenceOrder,
+      status: stage.status || TreatmentStageStatus.PENDING,
       cost: stage.cost,
       delay: stage.delay,
       appointmentDate: stage.appointmentDate ? new Date(stage.appointmentDate) : null,
@@ -402,6 +413,7 @@ export class TreatmentRouteDetailComponent implements OnInit {
     const request: TreatmentStageUpdateRequest = {
       stageName: val.stageName,
       sequenceOrder: val.sequenceOrder,
+      status: val.status,
       cost: val.cost,
       delay: val.delay,
       note: val.note,

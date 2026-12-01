@@ -74,9 +74,7 @@
           <th>Phương thức</th>
           <th>Trạng thái</th>
           <th>Thời gian tạo</th>
-          @if (isAdmin()) {
-            <th nzWidth="130px" nzAlign="center">Đối soát</th>
-          }
+          <th nzWidth="170px" nzAlign="center">Thao tác</th>
         </tr>
       </thead>
       <tbody>
@@ -118,30 +116,41 @@
             <td>
               <span class="date-text">{{ item.createdAt }}</span>
             </td>
-            @if (isAdmin()) {
-              <td nzAlign="center">
-                @if (item.status === 'PENDING') {
-                  <button
-                    nz-button
-                    nzType="primary"
-                    nzSize="small"
-                    class="btn-confirm"
-                    (click)="openConfirmModal(item)"
-                    nz-tooltip
-                    nzTooltipTitle="Xác nhận đối soát hoàn tất thanh toán"
-                  >
-                    <span nz-icon nzType="check"></span>
-                    <span>Xác nhận</span>
-                  </button>
-                } @else {
-                  <span class="text-muted text-xs">Đã chốt</span>
-                }
-              </td>
-            }
+            <td nzAlign="center">
+              @if (item.status === 'PENDING' && isAdmin()) {
+                <button
+                  nz-button
+                  nzType="primary"
+                  nzSize="small"
+                  class="btn-confirm"
+                  (click)="openConfirmModal(item)"
+                  nz-tooltip
+                  nzTooltipTitle="Xác nhận đối soát hoàn tất thanh toán"
+                >
+                  <span nz-icon nzType="check"></span>
+                  <span>Xác nhận</span>
+                </button>
+              } @else if (item.status === 'SUCCESS') {
+                <button
+                  nz-button
+                  nzType="default"
+                  nzSize="small"
+                  [nzLoading]="exportingPaymentId() === item.id"
+                  (click)="exportInvoicePdf(item)"
+                  nz-tooltip
+                  nzTooltipTitle="Xem và tải xuống hóa đơn PDF"
+                >
+                  <span nz-icon nzType="file-pdf"></span>
+                  <span>Xuất hóa đơn</span>
+                </button>
+              } @else {
+                <span class="text-muted text-xs">Đã đóng</span>
+              }
+            </td>
           </tr>
         } @empty {
           <tr>
-            <td [attr.colspan]="isAdmin() ? 8 : 7" class="text-center py-8 text-muted">
+            <td colspan="8" class="text-center py-8 text-muted">
               Không tìm thấy hóa đơn thanh toán nào.
             </td>
           </tr>
@@ -415,8 +424,8 @@
                 nzType="warning"
                 nzShowIcon
                 class="mb-4"
-                [nzMessage]="'Cuộc hẹn này đã có hóa đơn: #' + prev.existingPayment?.id + ' (' + prev.existingPayment?.status + ')'"
-                nzDescription="Nếu bạn xác nhận tiếp, hóa đơn hiện tại sẽ được cập nhật lại theo các bước mới nhất."
+                [nzMessage]="'Các bước COMPLETED trong lộ trình đều đã có hóa đơn (Mã HĐ #' + prev.existingPayment?.id + ' - ' + prev.existingPayment?.status + ')'"
+                nzDescription="Không còn bước COMPLETED mới nào cần xuất hóa đơn."
               ></nz-alert>
             }
 
@@ -431,14 +440,14 @@
               </div>
               <div class="meta-row">
                 <span class="lbl">Dịch vụ chỉ định:</span>
-                <span>{{ prev.serviceName }} ({{ prev.servicePrice | number }} đ)</span>
+                <span>{{ prev.serviceName }} (Niêm yết: {{ prev.servicePrice | number }} đ)</span>
               </div>
               <div class="meta-row">
                 <span class="lbl">Phác đồ điều trị:</span>
                 @if (prev.treatmentRouteTitle) {
                   <nz-tag nzColor="cyan">{{ prev.treatmentRouteTitle }}</nz-tag>
                 } @else {
-                  <span class="text-muted">Chưa gán phác đồ (tính giá dịch vụ gốc)</span>
+                  <span class="text-muted">Không có phác đồ (tính theo giá niêm yết dịch vụ)</span>
                 }
               </div>
             </div>
@@ -447,11 +456,15 @@
             <div class="completed-stages-section mt-4">
               <h5 class="font-semibold text-sm mb-2 text-primary">
                 <span nz-icon nzType="check-square" class="mr-1 text-success"></span>
-                Các bước có trạng thái COMPLETED trong lộ trình được tính vào hóa đơn:
+                Các bước COMPLETED trong lộ trình được gộp vào hóa đơn:
               </h5>
-              @if (prev.completedStages.length === 0) {
+              @if (!prev.treatmentRouteId) {
                 <div class="p-3 bg-slate-50 border rounded text-xs text-muted">
-                  * Chưa có giai đoạn nào trong phác đồ có trạng thái COMPLETED. Hệ thống áp dụng phí dịch vụ khám cơ bản.
+                  * Cuộc hẹn khám/điều trị lẻ (chưa gắn lộ trình). Hóa đơn tính theo giá niêm yết dịch vụ: <strong>{{ prev.servicePrice | number }} đ</strong>.
+                </div>
+              } @else if (prev.completedStages.length === 0) {
+                <div class="p-3 bg-slate-50 border rounded text-xs text-muted">
+                  * Chưa có bước nào trong lộ trình đạt trạng thái <strong>COMPLETED</strong> để gộp vào hóa đơn.
                 </div>
               } @else {
                 <div class="completed-stages-list border rounded p-2 bg-slate-50">
@@ -459,9 +472,13 @@
                     <div class="completed-stage-item flex justify-between items-center py-1 border-b last:border-b-0 text-xs">
                       <div>
                         <span class="font-semibold text-ocean mr-2">Bước {{ st.sequenceOrder }}:</span>
-                        <span>{{ st.stageName }}</span>
+                        <span [class.text-muted]="st.isInvoiced">{{ st.stageName }}</span>
                       </div>
-                      <strong class="text-success">+{{ st.cost | number }} đ</strong>
+                      @if (st.isInvoiced) {
+                        <nz-tag nzColor="default" style="margin-right: 0;">Đã lập HĐ #{{ st.paymentId }} ({{ st.cost | number }} đ)</nz-tag>
+                      } @else {
+                        <strong class="text-success">+{{ st.cost | number }} đ</strong>
+                      }
                     </div>
                   }
                 </div>

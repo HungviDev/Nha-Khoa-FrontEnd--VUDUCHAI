@@ -54,9 +54,17 @@ export const jwtInterceptor: HttpInterceptorFn = (req: HttpRequest<unknown>, nex
 };
 
 /**
- * Attach Bearer token to Authorization header
+ * Attach Bearer token to Authorization header.
+ * For FormData requests, remove any explicit Content-Type so the browser sets
+ * multipart/form-data with the proper boundary automatically.
  */
 function addTokenHeader(request: HttpRequest<unknown>, token: string): HttpRequest<unknown> {
+  if (request.body instanceof FormData) {
+    return request.clone({
+      headers: request.headers.delete('Content-Type').set('Authorization', `Bearer ${token}`)
+    });
+  }
+
   return request.clone({
     setHeaders: {
       Authorization: `Bearer ${token}`

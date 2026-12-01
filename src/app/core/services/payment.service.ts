@@ -113,5 +113,15 @@ export class PaymentService {
   createInvoiceForAppointment(appointmentId: number, request: CreateAppointmentInvoiceRequest): Observable<ApiResponse<Payment>> {
     return this.http.post<ApiResponse<Payment>>(`${this.baseUrl}/appointment/${appointmentId}/create-invoice`, request);
   }
+
+  /**
+   * GET /api/v1/payments/{id}/invoice-pdf
+   * Export PDF invoice file for a successful payment
+   */
+  exportInvoicePdf(id: number): Observable<Blob> {
+    return this.http.get(`${this.baseUrl}/${id}/invoice-pdf`, {
+      responseType: 'blob'
+    });
+  }
 }
 

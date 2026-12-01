@@ -22,6 +22,7 @@ import { NzDividerModule } from 'ng-zorro-antd/divider';
 import { AuthService } from '../../core/services/auth.service';
 import { UserService } from '../../core/services/user.service';
 import { DoctorService } from '../../core/services/doctor.service';
+import { FileUploadService } from '../../core/services/file-upload.service';
 import { Doctor, UserUpdateRequest } from '../../core/models/dental.models';
 
 @Component({
@@ -50,6 +51,7 @@ export class UserProfileComponent implements OnInit {
   readonly authService = inject(AuthService);
   private readonly userService = inject(UserService);
   private readonly doctorService = inject(DoctorService);
+  private readonly fileUploadService = inject(FileUploadService);
   private readonly message = inject(NzMessageService);
 
   readonly currentUser = this.authService.currentUser;
@@ -58,6 +60,7 @@ export class UserProfileComponent implements OnInit {
 
   readonly doctorProfile = signal<Doctor | null>(null);
   readonly isSaving = signal<boolean>(false);
+  readonly isUploadingAvatar = signal<boolean>(false);
 
   profileForm: FormGroup = this.fb.group({
     fullname: ['', [Validators.required, Validators.maxLength(100)]],
@@ -109,6 +112,46 @@ export class UserProfileComponent implements OnInit {
         }
       }
     });
+  }
+
+  onAvatarFileSelected(event: Event): void {
+    const input = event.target as HTMLInputElement;
+    const file = input.files?.[0];
+    if (!file) return;
+
+    if (!file.type.startsWith('image/')) {
+      this.message.warning('Vui lòng chỉ chọn tệp hình ảnh.');
+      input.value = '';
+      return;
+    }
+
+    if (file.size > 10 * 1024 * 1024) {
+      this.message.warning('Kích thước ảnh tối đa là 10MB.');
+      input.value = '';
+      return;
+    }
+
+    this.isUploadingAvatar.set(true);
+    this.fileUploadService.uploadFile(file, 'avatars').subscribe({
+      next: res => {
+        if (res.success && res.data?.url) {
+          this.profileForm.patchValue({ avatar: res.data.url });
+          this.message.success('Tải ảnh đại diện lên thành công!');
+        }
+        this.isUploadingAvatar.set(false);
+        input.value = '';
+      },
+      error: err => {
+        const msg = err.error?.message || 'Lỗi khi tải ảnh lên.';
+        this.message.error(msg);
+        this.isUploadingAvatar.set(false);
+        input.value = '';
+      }
+    });
+  }
+
+  removeAvatar(): void {
+    this.profileForm.patchValue({ avatar: '' });
   }
 
   submitProfileUpdate(): void {
