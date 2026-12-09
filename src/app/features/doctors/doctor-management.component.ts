@@ -111,8 +111,7 @@ export class DoctorManagementComponent implements OnInit {
     this.userService.getUsers({ size: 100 }).subscribe({
       next: res => {
         if (res.success && res.data) {
-          // Filter users who have role DOCTOR
-          this.users.set(res.data.items.filter(u => u.role?.name?.includes('DOCTOR')));
+          this.users.set(res.data.items.filter(u => u.role?.name?.includes('ROLE_PATIENT')));
         }
       }
     });
